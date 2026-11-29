@@ -1,6 +1,8 @@
 #pragma once
 
 #include "AudioEngine.h"
+#include "ReverbProcessor.h"
+#include "ReverbProcessor.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_devices/juce_audio_devices.h>
@@ -64,7 +66,7 @@ private:
     //==============================================================================
     juce::Random random;
     
-    juce::StringArray processorChoices { "Empty", "Oscillator", "Gain", "Filter" };
+    juce::StringArray processorChoices { "Empty", "Reverb", "Gain", "Filter" };
     juce::StringArray oscillatorWaveformChoices { "sinewave", "sawtooth" };
     std::unique_ptr<juce::AudioProcessorGraph> mainProcessor;
 
@@ -103,6 +105,7 @@ private:
     juce::AudioProcessorValueTreeState parameters;
     
     AudioEngine audioEngine{parameters};
+    ReverbProcessor reverbProcessor{parameters};
     juce::MidiMessageCollector midiMessageCollector;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessor)
 };

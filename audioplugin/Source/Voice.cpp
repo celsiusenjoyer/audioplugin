@@ -1,7 +1,10 @@
 #include "Voice.h"
 
 Voice::Voice(juce::AudioProcessorValueTreeState& vts) 
-        : valueTreeState(vts)
+        : valueTreeState(vts),
+        ProcessorBase(BusesProperties()
+                      .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                      .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
     auto& masterGain = processorChain.get<masterGainIndex>();
     masterGain.setGainLinear(valueTreeState.getRawParameterValue("gain")->load());
@@ -10,14 +13,15 @@ Voice::Voice(juce::AudioProcessorValueTreeState& vts)
     osc2Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc2Enabled"));
     osc1Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc1Waveform"));
     osc2Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc2Waveform"));
-
+    
+    juce::ScopedNoDenormals noDenormals;
 
     auto& filter = processorChain.get<filterIndex>();
     filter.setCutoffFrequencyHz (100.0f);
     filter.setResonance(0.7f);
     
-    lfo.initialise ([] (float x) { return std::sin(x); }, 128);
-    lfo.setFrequency (3.0f);
+    //lfo.initialise ([] (float x) { return std::sin(x); }, 128);
+    //lfo.setFrequency (3.0f);
 }
 
 void Voice::prepare(const juce::dsp::ProcessSpec& spec)
@@ -25,7 +29,7 @@ void Voice::prepare(const juce::dsp::ProcessSpec& spec)
     tempBlock = juce::dsp::AudioBlock<float> (heapBlock, spec.numChannels, spec.maximumBlockSize);
     processorChain.prepare(spec);
 
-    lfo.prepare ({ spec.sampleRate / lfoUpdateRate, spec.maximumBlockSize, spec.numChannels });
+    //lfo.prepare ({ spec.sampleRate / lfoUpdateRate, spec.maximumBlockSize, spec.numChannels });
 }
 
 void Voice::noteStarted()

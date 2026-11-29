@@ -7,7 +7,7 @@ class ProcessorBase : public juce::AudioProcessor
 {
 public:
     //==============================================================================
-    ProcessorBase();
+    ProcessorBase(const juce::AudioProcessor::BusesProperties&);
     //==============================================================================
     void prepareToPlay (double, int) override;
     void releaseResources() override;

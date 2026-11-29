@@ -1,6 +1,10 @@
 #include "FilterProcessor.h"
 
 FilterProcessor::FilterProcessor()
+            :
+            ProcessorBase(BusesProperties()
+                          .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                          .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
 
 }
@@ -18,6 +22,8 @@ void FilterProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 
 void FilterProcessor::processBlock (juce::AudioSampleBuffer& buffer, juce::MidiBuffer&)
 {
+    juce::ScopedNoDenormals noDenormals;
+
     juce::dsp::AudioBlock<float> block (buffer);
     juce::dsp::ProcessContextReplacing<float> context (block);
     filter.process(context);

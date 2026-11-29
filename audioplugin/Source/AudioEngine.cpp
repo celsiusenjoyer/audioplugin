@@ -1,8 +1,13 @@
 #include "AudioEngine.h"
 
 AudioEngine::AudioEngine(juce::AudioProcessorValueTreeState& vts)
-    : valueTreeState(vts)
+    : valueTreeState(vts),
+    ProcessorBase(BusesProperties()
+                  .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                  .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
+    processorChain.template get<gainIndex>().setGainLinear(1.0); // FIXME: Should probably change later..
+
     for (auto i = 0; i < maxNumVoices; ++i)
         addVoice(new Voice(valueTreeState)); 
     
@@ -27,7 +32,7 @@ void AudioEngine::prepare (const juce::dsp::ProcessSpec& spec) noexcept
     for(auto* v : voices)
         dynamic_cast<Voice*> (v)->prepare(spec);
 
-    fxChain.prepare(spec);
+    processorChain.prepare(spec);
 }
 
 void AudioEngine::processBlock(juce::AudioSampleBuffer& buffer, juce::MidiBuffer& midiBuffer)
@@ -42,7 +47,7 @@ void AudioEngine::renderNextSubBlock(juce::AudioBuffer<float>& outputAudio, int 
     auto block = juce::dsp::AudioBlock<float> (outputAudio);
     auto blockToUse = block.getSubBlock ((size_t) startSample, (size_t) numSamples);
     auto contextToUse = juce::dsp::ProcessContextReplacing<float> (blockToUse);
-    fxChain.process(contextToUse);
+    processorChain.process(contextToUse);
 }
 
 bool AudioEngine::acceptsMidi() const

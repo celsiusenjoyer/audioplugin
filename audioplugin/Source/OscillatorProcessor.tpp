@@ -1,7 +1,10 @@
 #include "OscillatorProcessor.h"
 
 template <typename Type>
-OscillatorProcessor<Type>::OscillatorProcessor() 
+OscillatorProcessor<Type>::OscillatorProcessor()
+    : ProcessorBase(BusesProperties()
+                    .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                    .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
     setFrequency(440.0f, false);
 }

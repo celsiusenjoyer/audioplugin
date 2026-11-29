@@ -1,6 +1,10 @@
 #include "GainProcessor.h"
 
-GainProcessor::GainProcessor(){
+GainProcessor::GainProcessor()
+            : ProcessorBase(BusesProperties()
+                            .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                            .withOutput("Output", juce::AudioChannelSet::stereo(), true))
+{
     gain.setGainDecibels (-6.0f);
 }
 
@@ -19,6 +23,7 @@ void GainProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 
 void GainProcessor::processBlock (juce::AudioSampleBuffer& buffer, juce::MidiBuffer&)
 {
+    juce::ScopedNoDenormals noDenormals;
     juce::dsp::AudioBlock<float> block (buffer);
     juce::dsp::ProcessContextReplacing<float> context (block);
     gain.process (context);

@@ -24,7 +24,7 @@ public:
 private:
     juce::AudioProcessorValueTreeState& valueTreeState;
 
-    const juce::StringArray processorChoices { "Empty", "Oscillator", "Gain", "Filter" };
+    const juce::StringArray processorChoices { "Empty", "Reverb", "Gain", "Filter" };
     const juce::StringArray waveformChoices { "sinewave", "sawtooth" };
     
     // Invert Phase

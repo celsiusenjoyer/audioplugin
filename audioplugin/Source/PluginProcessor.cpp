@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "OscillatorProcessor.h"
+#include "ReverbProcessor.h"
 #include "FilterProcessor.h"
 #include "GainProcessor.h"
 #include "AudioEngine.h"
@@ -37,13 +38,8 @@ AudioPluginAudioProcessor::createParameterLayout()
 //==============================================================================
 AudioPluginAudioProcessor::AudioPluginAudioProcessor()
      : AudioProcessor (BusesProperties()
-                     #if ! JucePlugin_IsMidiEffect
-                      #if ! JucePlugin_IsSynth
                        .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-                      #endif
-                       .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
-                     #endif
-                       ),
+                       .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
        parameters (*this, nullptr, juce::Identifier ("APVTS"), createParameterLayout()),
        mainProcessor(new juce::AudioProcessorGraph())
 {
@@ -61,6 +57,7 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
     fxBypass1 = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("fxBypass1"));
     fxBypass2 = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("fxBypass2"));
     fxBypass3 = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("fxBypass3"));
+    
 }
 
 AudioPluginAudioProcessor::~AudioPluginAudioProcessor()
@@ -135,6 +132,7 @@ void AudioPluginAudioProcessor::changeProgramName (int index, const juce::String
 //==============================================================================
 void AudioPluginAudioProcessor::initialiseGraph(){
     mainProcessor->clear();
+
     audioInputNode = mainProcessor->addNode (std::make_unique<AudioGraphIOProcessor>
 (AudioGraphIOProcessor::audioInputNode));
     audioOutputNode = mainProcessor->addNode (std::make_unique<AudioGraphIOProcessor>
@@ -143,11 +141,13 @@ void AudioPluginAudioProcessor::initialiseGraph(){
 (AudioGraphIOProcessor::midiInputNode));
     midiOutputNode = mainProcessor->addNode (std::make_unique<AudioGraphIOProcessor>
 (AudioGraphIOProcessor::midiOutputNode));
-
-    audioEngineNode = mainProcessor->addNode (std::make_unique<AudioEngine>(parameters));
     
-    connectAudioNodes();
+    
+    audioEngineNode = mainProcessor->addNode (std::make_unique<AudioEngine>(parameters));
+
+    
     connectMidiNodes();
+    connectAudioNodes();
 
 }
 
@@ -180,11 +180,12 @@ void AudioPluginAudioProcessor::updateGraph(){
         {
             if (slot != nullptr)
             {
-                if (slot->getProcessor()->getName() == "Oscillator") 
+                if (slot->getProcessor()->getName() == "Reverb") 
                     continue;
+
                 mainProcessor->removeNode (slot.get());
             }
-            slots.set (i, mainProcessor->addNode (std::make_unique<OscillatorProcessor<float>>()));
+            slots.set (i, mainProcessor->addNode (std::make_unique<ReverbProcessor>(parameters)));
             hasChanged = true;
         }
         else if (choice->getIndex() == 2)
@@ -198,7 +199,7 @@ void AudioPluginAudioProcessor::updateGraph(){
             slots.set (i, mainProcessor->addNode (std::make_unique<GainProcessor>()));
             hasChanged = true;
         }
-        else if (choice->getIndex() == 2)
+        else if (choice->getIndex() == 3)
         {
             if(slot != nullptr)
             {
@@ -210,11 +211,11 @@ void AudioPluginAudioProcessor::updateGraph(){
             hasChanged = true;
         }
     }
-
     if(hasChanged)
     {
         for (auto connection : mainProcessor->getConnections())
             mainProcessor->removeConnection(connection);
+
         juce::ReferenceCountedArray<Node> activeSlots;
         for (auto slot : slots)
         {
@@ -239,10 +240,12 @@ void AudioPluginAudioProcessor::updateGraph(){
                     mainProcessor->addConnection ({ {activeSlots.getUnchecked (i)->nodeID, channel },
                                                   { activeSlots.getUnchecked (i + 1)->nodeID, channel } });
             }
+
             for (int channel = 0; channel < 2; ++channel)  
             {
-                mainProcessor->addConnection ({ { audioInputNode->nodeID,          channel },
+                mainProcessor->addConnection ({ { audioEngineNode->nodeID,          channel },
                                                 { activeSlots.getFirst()->nodeID,  channel } });
+
                 mainProcessor->addConnection ({ { activeSlots.getLast()->nodeID,   channel },
                                                 { audioOutputNode->nodeID,         channel } });
             }
@@ -264,28 +267,31 @@ void AudioPluginAudioProcessor::updateGraph(){
     slot3Node = slots.getUnchecked(2);
 }
 
-void AudioPluginAudioProcessor::connectAudioNodes(){
-    /*
-    for (int channel = 0; channel < 2; ++channel)
-        mainProcessor->addConnection ({ { audioInputNode->nodeID, channel },
-            { audioOutputNode->nodeID, channel } });
-    */
+void AudioPluginAudioProcessor::connectAudioNodes()
+{
+
+/*
     if(slot1Node != nullptr)
     {
+
         for (int channel = 0; channel < 2; ++channel)
         {
-            mainProcessor->addConnection ({ { audioEngineNode->nodeID, channel },
+            bool isSuccessful = mainProcessor->addConnection ({ { audioEngineNode->nodeID, channel },
                                           { slot1Node->nodeID, channel   }});
+
+            juce::Logger::getCurrentLogger()->writeToLog(isSuccessful ? "connected" : "failed");
+
         }
     }
     else
-    {
+    {*/
         for (int channel = 0; channel < 2; ++channel)
         {
-            mainProcessor->addConnection ({ { audioEngineNode->nodeID, channel },
+            bool isSuccessful = mainProcessor->addConnection ({ { audioEngineNode->nodeID, channel },
                                           { audioOutputNode->nodeID, channel   }});
+
         }
-    }
+    //}
 
 }
 
@@ -311,7 +317,6 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     auto phase_ = *phase ? -1.0f : 1.0f;
     previousGain = *gain * phase_;
 
-    audioEngine.prepareToPlay( sampleRate, (juce::uint32) samplesPerBlock);
     midiMessageCollector.reset (sampleRate);
 
     mainProcessor->setPlayConfigDetails(getMainBusNumInputChannels(),
@@ -364,13 +369,13 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
     
+    juce::ScopedNoDenormals noDenormals;
+
     midiMessageCollector.removeNextBlockOfMessages (midiMessages, buffer.getNumSamples());
 
     for (int i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
     
-    audioEngine.renderNextBlock (buffer, midiMessages, 0, buffer.getNumSamples());
-
     updateGraph();
 
    /* 

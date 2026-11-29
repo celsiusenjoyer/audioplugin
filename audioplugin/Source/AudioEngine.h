@@ -4,7 +4,7 @@
 #include "Voice.h"
 
 class AudioEngine : public ProcessorBase,
-                        public juce::MPESynthesiser
+                    public juce::MPESynthesiser
 {
 public:
 
@@ -22,10 +22,10 @@ private:
 
     enum 
     {
-        reverbIndex
+        gainIndex
     };
 
-    juce::dsp::ProcessorChain<juce::dsp::Gain> fxChain;
+    juce::dsp::ProcessorChain<juce::dsp::Gain<float>> processorChain;
 };
 
 

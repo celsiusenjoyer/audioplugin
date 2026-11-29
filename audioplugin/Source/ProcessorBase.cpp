@@ -1,8 +1,10 @@
 #include "ProcessorBase.h"
 
 
-ProcessorBase::ProcessorBase()
-        : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo()).withOutput ("Output", juce::AudioChannelSet::stereo()))
+ProcessorBase::ProcessorBase(const juce::AudioProcessor::BusesProperties& buses = BusesProperties()
+                        .withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+        : AudioProcessor (buses)
 {
 
 }
