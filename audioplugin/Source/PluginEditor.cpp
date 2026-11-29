@@ -15,6 +15,8 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
     addAndMakeVisible(gainLabel);
     addAndMakeVisible(gainSlider);
 
+    gainLabel.attachToComponent(&gainSlider, true);
+
     // Mute input
     muteInputButton.setButtonText("Mute Input");
     muteInputButton.setToggleState(true, juce::dontSendNotification);
@@ -46,13 +48,13 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
     osc2WaveformLabel.attachToComponent(&osc2WaveformCB, true);
 
     // Osc enable 
-    osc1Enabled.setButtonText("Enable");
+    osc1Enabled.setButtonText("Osc 1 Enable");
     osc1Enabled.setToggleState("true", juce::dontSendNotification);
     
     osc1EnabledAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>
         (vts, "osc1Enabled", osc1Enabled);
 
-    osc2Enabled.setButtonText("Enable");
+    osc2Enabled.setButtonText("Osc 2 Enable");
     osc2Enabled.setToggleState("false", juce::dontSendNotification);
 
     osc2EnabledAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>
@@ -175,7 +177,7 @@ void AudioPluginAudioProcessorEditor::resized()
     
     auto area = getLocalBounds();
     midiKeyboardComponent.setBounds (area.removeFromTop (80).reduced (8));
-    gainSlider.setBounds(20, 20, 360, 30);
+    gainSlider.setBounds(120, 550, 360, 30);
 }
 
 void AudioPluginAudioProcessorEditor::sliderValueChanged(juce::Slider* slider){

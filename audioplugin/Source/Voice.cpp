@@ -6,8 +6,6 @@ Voice::Voice(juce::AudioProcessorValueTreeState& vts)
                       .withInput("Input", juce::AudioChannelSet::stereo(), true)
                       .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
-    auto& masterGain = processorChain.get<masterGainIndex>();
-    masterGain.setGainLinear(valueTreeState.getRawParameterValue("gain")->load());
     
     osc1Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc1Enabled"));
     osc2Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc2Enabled"));
@@ -34,6 +32,9 @@ void Voice::prepare(const juce::dsp::ProcessSpec& spec)
 
 void Voice::noteStarted()
 {
+    auto& masterGain = processorChain.get<masterGainIndex>();
+    masterGain.setGainLinear(valueTreeState.getRawParameterValue("gain")->load());
+
     auto velocity = getCurrentlyPlayingNote().noteOnVelocity.asUnsignedFloat();
     auto freqHz = (float) getCurrentlyPlayingNote().getFrequencyInHertz();
 
