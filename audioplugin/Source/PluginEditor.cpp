@@ -17,7 +17,7 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
 
     gainLabel.attachToComponent(&gainSlider, true);
 
-    // Mute input
+    /* Mute input
     muteInputButton.setButtonText("Mute Input");
     muteInputButton.setToggleState(true, juce::dontSendNotification);
 
@@ -25,6 +25,8 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
         (vts, "muteInput", muteInputButton);
 
     addAndMakeVisible(muteInputButton);
+
+    */
 
     // Osc waveform ComboBox
     osc1WaveformLabel.setText("Waveform", juce::dontSendNotification);
@@ -144,7 +146,7 @@ void AudioPluginAudioProcessorEditor::resized()
     auto fbWidth = (float) getWidth() / 4.0f;
     auto fbHeight  = (float) getHeight() / 14.0f;
     
-    juce::FlexItem FIMuteInput (fbWidth, fbHeight, muteInputButton);
+    juce::FlexItem FIMuteInput (fbWidth, fbHeight);
 
     juce::FlexItem FIOsc1Enabled (fbWidth, fbHeight, osc1Enabled);
     juce::FlexItem FIOsc2Enabled (fbWidth, fbHeight, osc2Enabled);
