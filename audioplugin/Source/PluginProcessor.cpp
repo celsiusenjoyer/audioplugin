@@ -5,6 +5,7 @@
 #include "FilterProcessor.h"
 #include "GainProcessor.h"
 #include "AudioEngine.h"
+#include "WaveshaperProcessor.h"
 
 #include <iostream>
 
@@ -15,16 +16,17 @@ AudioPluginAudioProcessor::createParameterLayout()
     
 
     layout.add(std::make_unique<juce::AudioParameterFloat>  (juce::ParameterID{"gain", 1}, "Gain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f)); 
-    layout.add(std::make_unique<juce::AudioParameterBool>   (juce::ParameterID{"invertPhase", 1}, "Invert Phase", false));
     layout.add(std::make_unique<juce::AudioParameterBool>   (juce::ParameterID{"muteInput", 1}, "Mute Input", false));
 
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"fxSlot1", 1}, "FX Slot 1", processorChoices, 0));
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"fxSlot2", 1}, "FX Slot 2", processorChoices, 0));
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"fxSlot3", 1}, "FX Slot 3", processorChoices, 0));
+    layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"fxSlot4", 1}, "FX Slot 4", processorChoices, 0));
 
     layout.add(std::make_unique<juce::AudioParameterBool>   (juce::ParameterID{"fxBypass1", 1}, "FX Bypass 1", false));
     layout.add(std::make_unique<juce::AudioParameterBool>   (juce::ParameterID{"fxBypass2", 1}, "FX Bypass 2", false));
     layout.add(std::make_unique<juce::AudioParameterBool>   (juce::ParameterID{"fxBypass3", 1}, "FX Bypass 3", false));
+    layout.add(std::make_unique<juce::AudioParameterBool>   (juce::ParameterID{"fxBypass4", 1}, "FX Bypass 4", false));
 
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"osc1Waveform", 1}, "Oscillator 1 Waveform", oscillatorWaveformChoices, 0));
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"osc2Waveform", 1}, "Oscillator 2 Waveform", oscillatorWaveformChoices, 0));
@@ -43,25 +45,41 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
        parameters (*this, nullptr, juce::Identifier ("APVTS"), createParameterLayout()),
        mainProcessor(new juce::AudioProcessorGraph())
 {
-
-    phase = parameters.getRawParameterValue("invertPhase");
-
-    gain = parameters.getRawParameterValue("gain");
-
     muteInput = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("muteInput"));
 
     fxSlot1 = dynamic_cast<juce::AudioParameterChoice*>(parameters.getParameter("fxSlot1"));
     fxSlot2 = dynamic_cast<juce::AudioParameterChoice*>(parameters.getParameter("fxSlot2"));
     fxSlot3 = dynamic_cast<juce::AudioParameterChoice*>(parameters.getParameter("fxSlot3"));
+    fxSlot4 = dynamic_cast<juce::AudioParameterChoice*>(parameters.getParameter("fxSlot4"));
 
     fxBypass1 = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("fxBypass1"));
     fxBypass2 = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("fxBypass2"));
     fxBypass3 = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("fxBypass3"));
-    
+    fxBypass4 = dynamic_cast<juce::AudioParameterBool*>(parameters.getParameter("fxBypass4"));
+
+    fxSlot1->addListener (this);
+    fxSlot2->addListener (this);
+    fxSlot3->addListener (this);
+    fxSlot4->addListener (this);
+
+    fxBypass1->addListener (this);
+    fxBypass2->addListener (this);
+    fxBypass3->addListener (this);
+    fxBypass4->addListener (this);
 }
 
 AudioPluginAudioProcessor::~AudioPluginAudioProcessor()
 {
+    cancelPendingUpdate();
+    fxSlot1->removeListener (this);
+    fxSlot2->removeListener (this);
+    fxSlot3->removeListener (this);
+    fxSlot4->removeListener (this);
+
+    fxBypass1->removeListener (this);
+    fxBypass2->removeListener (this);
+    fxBypass3->removeListener (this);
+    fxBypass4->removeListener (this);
 }
 
 //==============================================================================
@@ -142,27 +160,25 @@ void AudioPluginAudioProcessor::initialiseGraph(){
     midiOutputNode = mainProcessor->addNode (std::make_unique<AudioGraphIOProcessor>
 (AudioGraphIOProcessor::midiOutputNode));
     
-    
     audioEngineNode = mainProcessor->addNode (std::make_unique<AudioEngine>(parameters));
-
     
     connectMidiNodes();
     connectAudioNodes();
-
 }
 
 void AudioPluginAudioProcessor::updateGraph(){
     bool hasChanged = false;
 
     // Create arrays for parameters for traversal
-    juce::Array<juce::AudioParameterChoice*> choices { fxSlot1, fxSlot2, fxSlot3 };
-    juce::Array<juce::AudioParameterBool*> fxBypasses { fxBypass1, fxBypass2, fxBypass3 };
+    juce::Array<juce::AudioParameterChoice*> choices { fxSlot1, fxSlot2, fxSlot3, fxSlot4 };
+    juce::Array<juce::AudioParameterBool*> fxBypasses { fxBypass1, fxBypass2, fxBypass3, fxBypass4};
 
     // Add node slots
     juce::ReferenceCountedArray<Node> slots;
     slots.add (slot1Node);
     slots.add (slot2Node);
     slots.add (slot3Node);
+    slots.add (slot4Node);
     
     for (int i = 0; i < choices.size(); ++i){
         auto& choice = choices.getReference(i);
@@ -210,6 +226,17 @@ void AudioPluginAudioProcessor::updateGraph(){
             slots.set (i, mainProcessor->addNode (std::make_unique<FilterProcessor>()));
             hasChanged = true;
         }
+        else if (choice->getIndex() == 4)
+        {
+            if(slot != nullptr)
+            {
+                if(slot->getProcessor()->getName() == "Waveshaper")
+                    continue;
+                mainProcessor->removeNode (slot.get());
+            }
+            slots.set (i, mainProcessor->addNode (std::make_unique<WaveshaperProcessor<float>>(parameters)));
+            hasChanged = true;
+        }
     }
     if(hasChanged)
     {
@@ -254,7 +281,7 @@ void AudioPluginAudioProcessor::updateGraph(){
         for (auto node : mainProcessor->getNodes())
             node->getProcessor()->enableAllBuses();
     }
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
     {
         auto slot = slots.getUnchecked(i);
         auto& bypass = fxBypasses.getReference(i);
@@ -262,9 +289,11 @@ void AudioPluginAudioProcessor::updateGraph(){
             slot->setBypassed (bypass->get());
     }
     audioInputNode->setBypassed (muteInput->get());
+
     slot1Node = slots.getUnchecked(0);
     slot2Node = slots.getUnchecked(1);
     slot3Node = slots.getUnchecked(2);
+    slot4Node = slots.getUnchecked(3);
 }
 
 void AudioPluginAudioProcessor::connectAudioNodes()
@@ -313,9 +342,6 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     message << " samplesPerBlock = " << samplesPerBlock << "\n";
     message << " sampleRate = " << sampleRate;
     juce::Logger::getCurrentLogger()->writeToLog (message);
-
-    auto phase_ = *phase ? -1.0f : 1.0f;
-    previousGain = *gain * phase_;
 
     midiMessageCollector.reset (sampleRate);
 
@@ -376,20 +402,8 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     for (int i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
     
-    updateGraph();
+    //updateGraph();
 
-   /* 
-    auto phase_ = *phase ? -1.0f : 1.0f;
-    auto currentGain = *gain * phase_;
-    
-    if (juce::approximatelyEqual (currentGain, previousGain)){
-        buffer.applyGain(currentGain);
-    }else{
-        buffer.applyGainRamp(0, buffer.getNumSamples(), previousGain, currentGain);
-        previousGain = currentGain;
-    }
-   */ 
-    
     // In case we have more outputs than inputs, this code clears any output
     // channels that didn't contain input data, (because these aren't
     // guaranteed to be empty - they may contain garbage).
@@ -421,6 +435,12 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     mainProcessor->processBlock(buffer, midiMessages);
 }
 
+void AudioPluginAudioProcessor::parameterValueChanged(int parameterIndex, float newValue) { triggerAsyncUpdate(); }
+void AudioPluginAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestureIsStarting) {}
+
+void AudioPluginAudioProcessor::handleAsyncUpdate(){
+    updateGraph();
+}
 //==============================================================================
 bool AudioPluginAudioProcessor::hasEditor() const
 {

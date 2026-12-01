@@ -11,7 +11,9 @@ using AudioGraphIOProcessor = juce::AudioProcessorGraph::AudioGraphIOProcessor;
 using Node = juce::AudioProcessorGraph::Node;
 
 //==============================================================================
-class AudioPluginAudioProcessor final : public juce::AudioProcessor
+class AudioPluginAudioProcessor final : public juce::AudioProcessor,
+                                        private juce::AsyncUpdater,
+                                        private juce::AudioProcessorParameter::Listener
 
 {
 public:
@@ -64,32 +66,30 @@ public:
 
 private:
     //==============================================================================
+    void parameterValueChanged (int, float) override;
+    void parameterGestureChanged (int, bool) override;
+    void handleAsyncUpdate() override;
     juce::Random random;
     
-    juce::StringArray processorChoices { "Empty", "Reverb", "Gain", "Filter" };
+    juce::StringArray processorChoices { "Empty", "Reverb", "Gain", "Filter", "Waveshaper"};
     juce::StringArray oscillatorWaveformChoices { "sinewave", "sawtooth" };
     std::unique_ptr<juce::AudioProcessorGraph> mainProcessor;
 
-    std::atomic<float>* phase = nullptr;
-    
-    // Gain
     std::atomic<float>* gain = nullptr;
 
-    float previousGain;
-
-    // Mute
     juce::AudioParameterBool* muteInput = nullptr;
     
-    // FX Slots
     juce::AudioParameterChoice* fxSlot1 = nullptr;
     juce::AudioParameterChoice* fxSlot2 = nullptr;
     juce::AudioParameterChoice* fxSlot3 = nullptr;
+    juce::AudioParameterChoice* fxSlot4 = nullptr;
     
-    // Bypass Slots
     juce::AudioParameterBool* fxBypass1 = nullptr;
     juce::AudioParameterBool* fxBypass2 = nullptr;
     juce::AudioParameterBool* fxBypass3 = nullptr;
+    juce::AudioParameterBool* fxBypass4 = nullptr;
     
+    Node::Ptr audioEngineNode; 
     Node::Ptr audioInputNode;
     Node::Ptr audioOutputNode;
     Node::Ptr midiInputNode;
@@ -98,14 +98,11 @@ private:
     Node::Ptr slot1Node;
     Node::Ptr slot2Node;
     Node::Ptr slot3Node;
-
-    Node::Ptr audioEngineNode; 
+    Node::Ptr slot4Node;
 
     juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::AudioProcessorValueTreeState parameters;
     
-    AudioEngine audioEngine{parameters};
-    ReverbProcessor reverbProcessor{parameters};
     juce::MidiMessageCollector midiMessageCollector;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessor)
 };

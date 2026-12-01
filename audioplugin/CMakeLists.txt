@@ -47,6 +47,8 @@ set(SourceFiles
         Source/Voice.h
         Source/AudioEngine.cpp
         Source/AudioEngine.h
+        Source/WaveshaperProcessor.tpp
+        Source/WaveshaperProcessor.h
 )
 
 # Change these to your own preferences

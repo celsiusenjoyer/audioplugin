@@ -69,14 +69,17 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
     fxSlot1Label.setText("FX Slot 1", juce::dontSendNotification);
     fxSlot2Label.setText("FX Slot 2", juce::dontSendNotification);
     fxSlot3Label.setText("FX Slot 3", juce::dontSendNotification);
+    fxSlot4Label.setText("FX Slot 4", juce::dontSendNotification);
 
     addAndMakeVisible(fxSlot1Label);
     addAndMakeVisible(fxSlot2Label);
     addAndMakeVisible(fxSlot3Label);
+    addAndMakeVisible(fxSlot4Label);
     
     fxSlot1CB.addItemList(processorChoices, 1);
     fxSlot2CB.addItemList(processorChoices, 1);
     fxSlot3CB.addItemList(processorChoices, 1);
+    fxSlot4CB.addItemList(processorChoices, 1);
 
     fxSlot1CBAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>
         (vts, "fxSlot1", fxSlot1CB);
@@ -84,19 +87,24 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
         (vts, "fxSlot2", fxSlot2CB);
     fxSlot3CBAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>
         (vts, "fxSlot3", fxSlot3CB);
+    fxSlot4CBAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>
+        (vts, "fxSlot4", fxSlot4CB);
 
     addAndMakeVisible(fxSlot1CB);
     addAndMakeVisible(fxSlot2CB);
     addAndMakeVisible(fxSlot3CB);
+    addAndMakeVisible(fxSlot4CB);
 
     fxSlot1Label.attachToComponent(&fxSlot1CB, true);
     fxSlot2Label.attachToComponent(&fxSlot2CB, true);
     fxSlot3Label.attachToComponent(&fxSlot3CB, true);
-    
+    fxSlot4Label.attachToComponent(&fxSlot4CB, true);
+
     // Bypass buttons
     fxBypassSlot1.setButtonText("FX Bypass 1");
     fxBypassSlot2.setButtonText("FX Bypass 2");
     fxBypassSlot3.setButtonText("FX Bypass 3");
+    fxBypassSlot4.setButtonText("FX Bypass 4");
     
     fxBypassSlot1Attachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>
         (vts, "fxBypass1", fxBypassSlot1);
@@ -104,10 +112,13 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
         (vts, "fxBypass2", fxBypassSlot2);
     fxBypassSlot3Attachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>
         (vts, "fxBypass3", fxBypassSlot3);
+    fxBypassSlot4Attachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>
+        (vts, "fxBypass4", fxBypassSlot4);
 
     addAndMakeVisible(fxBypassSlot1);
     addAndMakeVisible(fxBypassSlot2);
     addAndMakeVisible(fxBypassSlot3);
+    addAndMakeVisible(fxBypassSlot4);
     
     // Midi keyboard
     addAndMakeVisible(midiKeyboardComponent);
@@ -116,7 +127,7 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
     midiKeyboardState.addListener(&audioProcessor.getMidiMessageCollector());
 
     p.initialiseGraph();
-    setSize(900, 600);
+    setSize(900, 800);
 }
 
 AudioPluginAudioProcessorEditor::~AudioPluginAudioProcessorEditor()
@@ -157,10 +168,12 @@ void AudioPluginAudioProcessorEditor::resized()
     juce::FlexItem FIFxSlot1 (fbWidth, fbHeight, fxSlot1CB);
     juce::FlexItem FIFxSlot2 (fbWidth, fbHeight, fxSlot2CB);
     juce::FlexItem FIFxSlot3 (fbWidth, fbHeight, fxSlot3CB);
+    juce::FlexItem FIFxSlot4 (fbWidth, fbHeight, fxSlot4CB);
     
     juce::FlexItem FIFxBypassSlot1 (fbWidth, fbHeight, fxBypassSlot1);
     juce::FlexItem FIFxBypassSlot2 (fbWidth, fbHeight, fxBypassSlot2);
     juce::FlexItem FIFxBypassSlot3 (fbWidth, fbHeight, fxBypassSlot3);
+    juce::FlexItem FIFxBypassSlot4 (fbWidth, fbHeight, fxBypassSlot4);
     
     fb.items.addArray ({ FIMuteInput,
                          FIOsc1Enabled,
@@ -170,16 +183,18 @@ void AudioPluginAudioProcessorEditor::resized()
                          FIFxSlot1,
                          FIFxSlot2,
                          FIFxSlot3,
+                         FIFxSlot4,
                          FIFxBypassSlot1,
                          FIFxBypassSlot2,
-                         FIFxBypassSlot3
+                         FIFxBypassSlot3,
+                         FIFxBypassSlot4
                          });
 
     fb.performLayout (getLocalBounds().toFloat());
     
     auto area = getLocalBounds();
     midiKeyboardComponent.setBounds (area.removeFromTop (80).reduced (8));
-    gainSlider.setBounds(120, 550, 360, 30);
+    gainSlider.setBounds(120, 770, 360, 30);
 }
 
 void AudioPluginAudioProcessorEditor::sliderValueChanged(juce::Slider* slider){

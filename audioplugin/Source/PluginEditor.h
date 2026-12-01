@@ -24,13 +24,9 @@ public:
 private:
     juce::AudioProcessorValueTreeState& valueTreeState;
 
-    const juce::StringArray processorChoices { "Empty", "Reverb", "Gain", "Filter" };
+    const juce::StringArray processorChoices { "Empty", "Reverb", "Gain", "Filter", "Waveshaper"};
     const juce::StringArray waveformChoices { "sinewave", "sawtooth" };
     
-    // Invert Phase
-    juce::ToggleButton invertButton;
-    std::unique_ptr<ButtonAttachment> invertAttachment;
-
     // Gain
     juce::Label gainLabel;
     juce::Slider gainSlider;
@@ -43,14 +39,17 @@ private:
     // Osc Waveform 
     juce::Label osc1WaveformLabel;
     juce::Label osc2WaveformLabel;
+
     juce::ComboBox osc1WaveformCB;
     juce::ComboBox osc2WaveformCB;
+
     std::unique_ptr<ComboBoxAttachment> osc1WaveformCBAttachment;
     std::unique_ptr<ComboBoxAttachment> osc2WaveformCBAttachment;
 
     // Oscillators enabled
     juce::ToggleButton osc1Enabled;
     juce::ToggleButton osc2Enabled;
+
     std::unique_ptr<ButtonAttachment> osc1EnabledAttachment;
     std::unique_ptr<ButtonAttachment> osc2EnabledAttachment;
 
@@ -58,23 +57,28 @@ private:
     juce::Label fxSlot1Label; 
     juce::Label fxSlot2Label;
     juce::Label fxSlot3Label; 
+    juce::Label fxSlot4Label; 
 
     juce::ComboBox fxSlot1CB;
     juce::ComboBox fxSlot2CB;
     juce::ComboBox fxSlot3CB;
+    juce::ComboBox fxSlot4CB;
 
     std::unique_ptr<ComboBoxAttachment> fxSlot1CBAttachment;
     std::unique_ptr<ComboBoxAttachment> fxSlot2CBAttachment;
     std::unique_ptr<ComboBoxAttachment> fxSlot3CBAttachment;
+    std::unique_ptr<ComboBoxAttachment> fxSlot4CBAttachment;
     
     // FX Bypass buttons
     juce::ToggleButton fxBypassSlot1;
     juce::ToggleButton fxBypassSlot2;
     juce::ToggleButton fxBypassSlot3;
+    juce::ToggleButton fxBypassSlot4;
 
     std::unique_ptr<ButtonAttachment> fxBypassSlot1Attachment;
     std::unique_ptr<ButtonAttachment> fxBypassSlot2Attachment;
     std::unique_ptr<ButtonAttachment> fxBypassSlot3Attachment;
+    std::unique_ptr<ButtonAttachment> fxBypassSlot4Attachment;
     
     // Midi keyboard
     juce::MidiKeyboardState midiKeyboardState;
