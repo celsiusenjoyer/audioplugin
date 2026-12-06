@@ -11,6 +11,10 @@ WaveshaperProcessor<Type>::WaveshaperProcessor(juce::AudioProcessorValueTreeStat
     waveshaper.functionToUse = [] (Type x) {
         return juce::jlimit (Type (-0.1), Type (0.1), x);
     };
+    auto& preGain = processorChain.template get<preGainIndex>();
+    preGain.setGainDecibels(30.0f);
+    auto& postGain = processorChain.template get<postGainIndex>();
+    postGain.setGainDecibels(-20.0f);
 }
 
 template<typename Type>

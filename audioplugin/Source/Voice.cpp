@@ -11,7 +11,12 @@ Voice::Voice(juce::AudioProcessorValueTreeState& vts)
     osc2Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc2Enabled"));
     osc1Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc1Waveform"));
     osc2Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc2Waveform"));
-    
+
+    oscAttack = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscAttack"));
+    oscDecay = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscDecay"));
+    oscSustain = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscSustain"));
+    oscRelease = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscRelease"));
+
     juce::ScopedNoDenormals noDenormals;
 
     auto& filter = processorChain.get<filterIndex>();
@@ -24,10 +29,9 @@ Voice::Voice(juce::AudioProcessorValueTreeState& vts)
 
 void Voice::prepare(const juce::dsp::ProcessSpec& spec)
 {
-    tempBlock = juce::dsp::AudioBlock<float> (heapBlock, spec.numChannels, spec.maximumBlockSize);
     processorChain.prepare(spec);
-
     //lfo.prepare ({ spec.sampleRate / lfoUpdateRate, spec.maximumBlockSize, spec.numChannels });
+    sampleRate = spec.sampleRate;
 }
 
 void Voice::noteStarted()
@@ -60,6 +64,9 @@ void Voice::noteStarted()
         processorChain.get<osc2Index>().setFrequency(0.0, true);
         processorChain.get<osc2Index>().setLevel (velocity);
     }
+    ampEnv.reset();
+    ampEnv.setSampleRate(juce::MPESynthesiserVoice::getSampleRate());
+    triggerADSR(sampleRate);
 }
 
 void Voice::notePitchbendChanged()
@@ -86,25 +93,57 @@ void Voice::notePitchbendChanged()
     }
 }
 
-void Voice::noteStopped(bool)
+void Voice::noteStopped(bool allowTailOff)
 {
-    clearCurrentNote();
+    if(allowTailOff)
+    {
+        ampEnv.noteOff();
+    }
+    else
+    {
+        ampEnv.reset();
+        clearCurrentNote();
+    }
 }
 
 void Voice::notePressureChanged() {}
 void Voice::noteTimbreChanged() {}
 void Voice::noteKeyStateChanged() {}
 
+void Voice::triggerADSR(double sampleRate)
+{
+    ampEnv.setParameters(juce::ADSR::Parameters(
+                oscAttack->get(),
+                oscDecay->get(),
+                oscRelease->get(),
+                oscSustain->get())
+                );
+
+    ampEnv.noteOn();
+}
+
 void Voice::renderNextBlock(juce::AudioBuffer<float>& outputBuffer, int startSample, int numSamples)
 {
-    auto block = tempBlock.getSubBlock (0, (size_t) numSamples);
-    block.clear();
+    // Save CPU if the voice is not currently playing
+    if(!ampEnv.isActive())
+    {
+        clearCurrentNote();
+        return;
+    }
+
+    tempBuffer.setSize(1, numSamples, false, false, true);
+    tempBuffer.clear();
     
-    juce::dsp::ProcessContextReplacing<float> context (block);
+    juce::dsp::AudioBlock<float> tempBlock (tempBuffer);
+    juce::dsp::ProcessContextReplacing<float> context (tempBlock);
+      
     processorChain.process(context);
 
-    juce::dsp::AudioBlock<float> (outputBuffer)
-        .getSubBlock ((size_t) startSample, (size_t) numSamples)
-        .add(tempBlock);
+    ampEnv.applyEnvelopeToBuffer(tempBuffer, 0, numSamples);
+    
+    for (int ch = 0; ch < outputBuffer.getNumChannels(); ++ch)
+    {
+        outputBuffer.addFrom(ch, startSample, tempBuffer, 0, 0, numSamples);
+    }
 }
 

@@ -16,11 +16,16 @@ public:
     void reset() noexcept;
 private:
     enum {
-        waveshaperIndex
+        preGainIndex,
+        waveshaperIndex,
+        postGainIndex
     };
     
     juce::AudioProcessorValueTreeState& valueTreeState;
-    juce::dsp::ProcessorChain<juce::dsp::WaveShaper<Type>> processorChain;
+    juce::dsp::ProcessorChain<juce::dsp::Gain<Type>, 
+                              juce::dsp::WaveShaper<Type>,
+                              juce::dsp::Gain<Type>>
+                              processorChain;
 };
 
 #include "WaveshaperProcessor.tpp"

@@ -17,9 +17,11 @@ public:
    void noteKeyStateChanged() override;
    void renderNextBlock (juce::AudioBuffer<float>&, int, int) override;
 private:
+    
+   double sampleRate; 
 
    juce::HeapBlock<char> heapBlock;
-   juce::dsp::AudioBlock<float> tempBlock;
+   juce::AudioBuffer<float> tempBuffer;
     
    enum
    {
@@ -36,11 +38,17 @@ private:
    juce::AudioParameterBool*   osc1Enabled;
    juce::AudioParameterBool*   osc2Enabled;
 
+   juce::AudioParameterFloat* oscAttack;
+   juce::AudioParameterFloat* oscDecay;
+   juce::AudioParameterFloat* oscSustain;
+   juce::AudioParameterFloat* oscRelease;
+
    juce::dsp::ProcessorChain<OscillatorProcessor<float>, OscillatorProcessor<float>,
                              juce::dsp::LadderFilter<float>, juce::dsp::Gain<float>> processorChain;
     
    static constexpr size_t lfoUpdateRate = 100;
    size_t lfoUpdateCounter = lfoUpdateRate;
    juce::dsp::Oscillator<float> lfo; 
-    
+   juce::ADSR ampEnv;    
+   void triggerADSR(double);
 };

@@ -17,7 +17,7 @@ AudioPluginAudioProcessor::createParameterLayout()
 
     layout.add(std::make_unique<juce::AudioParameterFloat>  (juce::ParameterID{"gain", 1}, "Gain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f)); 
     layout.add(std::make_unique<juce::AudioParameterBool>   (juce::ParameterID{"muteInput", 1}, "Mute Input", false));
-
+    
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"fxSlot1", 1}, "FX Slot 1", processorChoices, 0));
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"fxSlot2", 1}, "FX Slot 2", processorChoices, 0));
     layout.add(std::make_unique<juce::AudioParameterChoice> (juce::ParameterID{"fxSlot3", 1}, "FX Slot 3", processorChoices, 0));
@@ -34,6 +34,10 @@ AudioPluginAudioProcessor::createParameterLayout()
     layout.add(std::make_unique<juce::AudioParameterBool>  (juce::ParameterID{"osc1Enabled", 1}, "Oscillator 1 Enabled", true));
     layout.add(std::make_unique<juce::AudioParameterBool>  (juce::ParameterID{"osc2Enabled", 1}, "Oscillator 2 Enabled", false));
 
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscAttack", 1}, "Oscillator Attack", juce::NormalisableRange<float> (0.0f, 32.0f), 1.0));  
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscDecay", 1}, "Oscillator Decay", juce::NormalisableRange<float> (0.0f, 32.0f), 0.0));
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscSustain", 1}, "Oscillator Sustain", juce::NormalisableRange<float> (0.0f, 100.0f), 0.0));
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscRelease", 1}, "Oscillator Release", juce::NormalisableRange<float> (0.0f, 32.0f), 2.0));
 
     return layout;
 }
@@ -402,8 +406,6 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     for (int i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
     
-    //updateGraph();
-
     // In case we have more outputs than inputs, this code clears any output
     // channels that didn't contain input data, (because these aren't
     // guaranteed to be empty - they may contain garbage).
