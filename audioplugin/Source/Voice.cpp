@@ -7,16 +7,6 @@ Voice::Voice(juce::AudioProcessorValueTreeState& vts)
                       .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
     
-    osc1Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc1Enabled"));
-    osc2Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc2Enabled"));
-    osc1Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc1Waveform"));
-    osc2Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc2Waveform"));
-
-    oscAttack = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscAttack"));
-    oscDecay = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscDecay"));
-    oscSustain = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscSustain"));
-    oscRelease = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscRelease"));
-
     juce::ScopedNoDenormals noDenormals;
 
     auto& filter = processorChain.get<filterIndex>();
@@ -32,6 +22,17 @@ void Voice::prepare(const juce::dsp::ProcessSpec& spec)
     processorChain.prepare(spec);
     //lfo.prepare ({ spec.sampleRate / lfoUpdateRate, spec.maximumBlockSize, spec.numChannels });
     sampleRate = spec.sampleRate;
+
+    osc1Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc1Enabled"));
+    osc2Enabled = dynamic_cast<juce::AudioParameterBool*>(valueTreeState.getParameter("osc2Enabled"));
+    osc1Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc1Waveform"));
+    osc2Waveform = dynamic_cast<juce::AudioParameterChoice*>(valueTreeState.getParameter("osc2Waveform"));
+
+    oscAttack = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscAttack"));
+    oscDecay = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscDecay"));
+    oscSustain = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscSustain"));
+    oscRelease = dynamic_cast<juce::AudioParameterFloat*>(valueTreeState.getParameter("oscRelease"));
+
 }
 
 void Voice::noteStarted()
@@ -118,7 +119,6 @@ void Voice::triggerADSR(double sampleRate)
                 oscSustain->get(),
                 oscRelease->get())
                 );
-
     ampEnv.noteOn();
 }
 

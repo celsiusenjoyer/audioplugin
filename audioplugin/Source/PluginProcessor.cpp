@@ -34,10 +34,10 @@ AudioPluginAudioProcessor::createParameterLayout()
     layout.add(std::make_unique<juce::AudioParameterBool>  (juce::ParameterID{"osc1Enabled", 1}, "Oscillator 1 Enabled", true));
     layout.add(std::make_unique<juce::AudioParameterBool>  (juce::ParameterID{"osc2Enabled", 1}, "Oscillator 2 Enabled", false));
 
-    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscAttack", 1}, "Oscillator Attack", juce::NormalisableRange<float> (0.0f, 32.0f), 1.0));  
-    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscDecay", 1}, "Oscillator Decay", juce::NormalisableRange<float> (0.0f, 32.0f), 0.0));
-    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscSustain", 1}, "Oscillator Sustain", juce::NormalisableRange<float> (0.0f, 100.0f), 0.0));
-    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscRelease", 1}, "Oscillator Release", juce::NormalisableRange<float> (0.0f, 32.0f), 2.0));
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscAttack", 1}, "Oscillator Attack", juce::NormalisableRange<float> (0.1f, 10.0f), 1.0f));  
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscDecay", 1}, "Oscillator Decay", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscSustain", 1}, "Oscillator Sustain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+    layout.add(std::make_unique<juce::AudioParameterFloat> (juce::ParameterID{"oscRelease", 1}, "Oscillator Release", juce::NormalisableRange<float> (0.1f, 4.0f), 0.1f));
 
     return layout;
 }

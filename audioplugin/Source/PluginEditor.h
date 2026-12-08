@@ -53,6 +53,22 @@ private:
     std::unique_ptr<ButtonAttachment> osc1EnabledAttachment;
     std::unique_ptr<ButtonAttachment> osc2EnabledAttachment;
 
+    // Amplitude envelope generator (ADSR)
+    juce::Label ampEnvAttackLabel;
+    juce::Label ampEnvDecayLabel;
+    juce::Label ampEnvSustainLabel;
+    juce::Label ampEnvReleaseLabel;
+
+    juce::Slider ampEnvAttackSlider;
+    juce::Slider ampEnvDecaySlider;
+    juce::Slider ampEnvSustainSlider;
+    juce::Slider ampEnvReleaseSlider;
+
+    std::unique_ptr<SliderAttachment> ampEnvAttackAttachment;
+    std::unique_ptr<SliderAttachment> ampEnvDecayAttachment;
+    std::unique_ptr<SliderAttachment> ampEnvSustainAttachment;
+    std::unique_ptr<SliderAttachment> ampEnvReleaseAttachment;
+
     // FX Slot Combo box
     juce::Label fxSlot1Label; 
     juce::Label fxSlot2Label;

@@ -28,6 +28,40 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
 
     */
 
+    // Amplitude envelope generator 
+    ampEnvAttackLabel.setText("A", juce::dontSendNotification);
+    ampEnvDecayLabel.setText("D", juce::dontSendNotification);
+    ampEnvSustainLabel.setText("S", juce::dontSendNotification);
+    ampEnvReleaseLabel.setText("R", juce::dontSendNotification);
+
+    ampEnvAttackSlider.setSliderStyle(juce::Slider::SliderStyle::LinearVertical);
+    ampEnvDecaySlider.setSliderStyle(juce::Slider::SliderStyle::LinearVertical);
+    ampEnvSustainSlider.setSliderStyle(juce::Slider::SliderStyle::LinearVertical);
+    ampEnvReleaseSlider.setSliderStyle(juce::Slider::SliderStyle::LinearVertical);
+
+    ampEnvAttackAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>
+        (vts, "oscAttack", ampEnvAttackSlider);
+    ampEnvDecayAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>
+        (vts, "oscDecay", ampEnvDecaySlider);
+    ampEnvSustainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>
+        (vts, "oscSustain", ampEnvSustainSlider);
+    ampEnvReleaseAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>
+        (vts, "oscRelease", ampEnvReleaseSlider);
+    
+    addAndMakeVisible(ampEnvAttackLabel); 
+    addAndMakeVisible(ampEnvAttackSlider); 
+    addAndMakeVisible(ampEnvDecayLabel); 
+    addAndMakeVisible(ampEnvDecaySlider); 
+    addAndMakeVisible(ampEnvSustainLabel); 
+    addAndMakeVisible(ampEnvSustainSlider); 
+    addAndMakeVisible(ampEnvReleaseLabel); 
+    addAndMakeVisible(ampEnvReleaseSlider); 
+
+    ampEnvAttackLabel.attachToComponent(&ampEnvAttackSlider, false);
+    ampEnvDecayLabel.attachToComponent(&ampEnvDecaySlider, false);
+    ampEnvSustainLabel.attachToComponent(&ampEnvSustainSlider, false);
+    ampEnvReleaseLabel.attachToComponent(&ampEnvReleaseSlider, false);
+
     // Osc waveform ComboBox
     osc1WaveformLabel.setText("Waveform", juce::dontSendNotification);
     osc2WaveformLabel.setText("Waveform", juce::dontSendNotification);
@@ -149,15 +183,35 @@ void AudioPluginAudioProcessorEditor::resized()
 {
     // This is generally where you'll want to lay out the positions of any
     // subcomponents in your editor..
+    juce::FlexBox fbADSR;
+
+    fbADSR.flexDirection = juce::FlexBox::Direction::row;
+    fbADSR.justifyContent = juce::FlexBox::JustifyContent::center;
+    fbADSR.alignContent = juce::FlexBox::AlignContent::center;
+
+    auto fbADSRWidth = 30;
+    auto fbADSRHeight = 30;
+
+    juce::FlexItem FIAmpEnvAttack (fbADSRWidth, fbADSRHeight, ampEnvAttackSlider);
+    juce::FlexItem FIAmpEnvDecay (fbADSRWidth, fbADSRHeight, ampEnvDecaySlider);
+    juce::FlexItem FIAmpEnvSustain (fbADSRWidth, fbADSRHeight, ampEnvSustainSlider);
+    juce::FlexItem FIAmpEnvRelease (fbADSRWidth, fbADSRHeight, ampEnvReleaseSlider);
+
+    fbADSR.items.addArray ({ FIAmpEnvAttack,
+                             FIAmpEnvDecay,
+                             FIAmpEnvSustain,
+                             FIAmpEnvRelease
+                             });
+    juce::Rectangle sizeADSR(360, 100, 400, 100);
+    fbADSR.performLayout(sizeADSR);
+    
     juce::FlexBox fb;
     fb.flexDirection  = juce::FlexBox::Direction::column;
     fb.justifyContent = juce::FlexBox::JustifyContent::center;
     fb.alignContent   = juce::FlexBox::AlignContent::center;
 
-    auto fbWidth = (float) getWidth() / 4.0f;
-    auto fbHeight  = (float) getHeight() / 14.0f;
-    
-    juce::FlexItem FIMuteInput (fbWidth, fbHeight);
+    auto fbWidth = 50;
+    auto fbHeight  = 50;
 
     juce::FlexItem FIOsc1Enabled (fbWidth, fbHeight, osc1Enabled);
     juce::FlexItem FIOsc2Enabled (fbWidth, fbHeight, osc2Enabled);
@@ -175,8 +229,7 @@ void AudioPluginAudioProcessorEditor::resized()
     juce::FlexItem FIFxBypassSlot3 (fbWidth, fbHeight, fxBypassSlot3);
     juce::FlexItem FIFxBypassSlot4 (fbWidth, fbHeight, fxBypassSlot4);
     
-    fb.items.addArray ({ FIMuteInput,
-                         FIOsc1Enabled,
+    fb.items.addArray ({ FIOsc1Enabled,
                          FIOsc2Enabled,
                          FIOsc1Waveform,
                          FIOsc2Waveform,
@@ -189,8 +242,9 @@ void AudioPluginAudioProcessorEditor::resized()
                          FIFxBypassSlot3,
                          FIFxBypassSlot4
                          });
-
-    fb.performLayout (getLocalBounds().toFloat());
+    
+    juce::Rectangle size(70, 320, 400, 100);
+    fb.performLayout (size);
     
     auto area = getLocalBounds();
     midiKeyboardComponent.setBounds (area.removeFromTop (80).reduced (8));
