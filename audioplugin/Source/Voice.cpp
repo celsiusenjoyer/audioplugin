@@ -115,8 +115,8 @@ void Voice::triggerADSR(double sampleRate)
     ampEnv.setParameters(juce::ADSR::Parameters(
                 oscAttack->get(),
                 oscDecay->get(),
-                oscRelease->get(),
-                oscSustain->get())
+                oscSustain->get(),
+                oscRelease->get())
                 );
 
     ampEnv.noteOn();
